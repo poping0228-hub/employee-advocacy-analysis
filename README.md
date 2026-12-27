@@ -27,7 +27,11 @@ The table counts scores of 4 or 5. In the group of 36, **27 gave both questions 
 2. In section 2, switch `wave` to `"2023-10"` and rerun from that cell. Does career growth still have the largest gap?
 3. In section 4, switch `follow_up` from `"Q28"` to `"Q30"` to see how understanding promotion criteria relates to seeing an opportunity.
 
-The last analysis uses the original 1–5 ratings from everyone in the selected survey. For May 2024, workplace climate had the largest adjusted association with recommendation. The survey samples changed over time, and individual employees cannot be tracked between waves. These results suggest questions to explore with staff. They cannot establish what caused the ratings.
+## How strong is the evidence?
+
+In section 3, all six May 2024 gaps were significant after Holm adjustment (two-sided Fisher tests, all adjusted p < 0.001). The growth gap was 56.7 percentage points (95% CI 40.1 to 67.0). Its 9.5-point lead over pay fairness was inconclusive (exploratory Welch test, p = 0.341).
+
+Section 5 uses the original 1–5 ratings from all 206 May respondents. Only workplace climate met the 5% threshold after Holm adjustment across seven regression slopes (HC3 robust standard errors, adjusted p = 0.0034). Career growth had an adjusted p-value of 0.093. These associations cannot establish what caused the ratings. The surveys do not track individuals over time.
 
 <details>
 <summary>Run locally and check the Excel results</summary>

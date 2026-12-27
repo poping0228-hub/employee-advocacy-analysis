@@ -41,10 +41,15 @@ def read_waves():
         yield name, scores
 
 
-def compare_groups(name, scores):
-    """Compare two recommendation groups within the high-support subgroup."""
+def group_masks(scores):
     supported = scores[:, SUPPORT - 1] >= AGREE
     recommend = scores[:, RECOMMEND - 1] >= AGREE
+    return supported, recommend
+
+
+def compare_groups(name, scores):
+    """Compare two recommendation groups within the high-support subgroup."""
+    supported, recommend = group_masks(scores)
     higher = supported & recommend
     lower = supported & ~recommend
     summary = {
@@ -79,6 +84,42 @@ def compare_groups(name, scores):
             }
         )
     return summary, comparisons
+
+
+def survey_inference(scores):
+    """Test six group differences, the growth-pay contrast and seven OLS slopes."""
+    # Keep the existing CSV export and Excel verification usable with just NumPy.
+    from scipy.stats import fisher_exact, ttest_ind
+    from statsmodels.regression.linear_model import OLS
+    from statsmodels.stats.multitest import multipletests
+    from statsmodels.stats.proportion import confint_proportions_2indep
+
+    supported, recommend = group_masks(scores)
+    higher = (scores[supported & recommend] >= AGREE).astype(int)
+    lower = (scores[supported & ~recommend] >= AGREE).astype(int)
+    intervals = {}
+    p_values = []
+    for code in ITEMS:
+        high_count = higher[:, code - 1].sum()
+        low_count = lower[:, code - 1].sum()
+        table = [[high_count, len(higher) - high_count], [low_count, len(lower) - low_count]]
+        p_values.append(fisher_exact(table, alternative="two-sided").pvalue)
+        bounds = confint_proportions_2indep(
+            high_count, len(higher), low_count, len(lower), method="newcomb", compare="diff"
+        )
+        intervals[code] = np.array(bounds) * 100
+    group_p = dict(zip(ITEMS, multipletests(p_values, method="holm")[1]))
+
+    # Each person answered both Q29 and Q09. Keep their two answers together.
+    growth_pay = ttest_ind(
+        higher[:, 28] - higher[:, 8], lower[:, 28] - lower[:, 8], equal_var=False
+    )
+
+    predictors = scores[:, np.array(list(PREDICTORS)) - 1]
+    design = np.column_stack([np.ones(len(scores)), predictors])
+    model = OLS(scores[:, RECOMMEND - 1], design).fit(cov_type="HC3", use_t=True)
+    slope_p = dict(zip(PREDICTORS, multipletests(model.pvalues[1:], method="holm")[1]))
+    return intervals, group_p, growth_pay.pvalue, slope_p
 
 
 def fit_regression(scores):
